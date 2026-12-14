@@ -569,3 +569,23 @@ test("verify <game> --port with missing value still exits 2 when game.json is br
     r.cleanup();
   }
 });
+
+test("verify --port with no game or all lists sorted deduplicated ports and skips broken game.json", () => {
+  const port = { cmd: ["node", "ports/web/run.mjs"] };
+  const games = {
+    alpha: { ports: { web: port, bevy: port } },
+    beta: { ports: { unity: port, web: port, godot: port } },
+    broken: { cases: {} },
+  };
+  const r = cliRoot(games);
+  try {
+    fs.writeFileSync(path.join(r.games, "broken", "game.json"), "{");
+    for (const args of [["verify", "--port"], ["verify", "all", "--port"], ["verify", "all", "--port", "--flag"]]) {
+      const x = r.run(...args);
+      assert.equal(x.status, 2, args.join(" "));
+      assert.equal(x.stderr.trim(), "--port needs a value (ports: bevy, godot, unity, web)", args.join(" "));
+    }
+  } finally {
+    r.cleanup();
+  }
+});
