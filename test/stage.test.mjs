@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { stageCases, sweepStages } from "../lib/stage.mjs";
 
 const stageUrl = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "stage.mjs")).href;
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function tempCases(files = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "rea-games-stage-"));
@@ -116,6 +117,18 @@ test("a swap that fails part way puts the old cases back and keeps the new recor
     assert.equal(fs.readFileSync(path.join(keptDir, "a.json"), "utf8"), "new a");
     assert.equal(fs.readFileSync(path.join(keptDir, "b.json"), "utf8"), "new b");
   } finally { fs.renameSync = real; done(t); }
+});
+
+test(".gitignore ignores both .record-* and .kept-* under games/*/cases/", (t) => {
+  const probe = spawnSync("git", ["rev-parse", "--is-inside-work-tree"], { cwd: repoRoot, encoding: "utf8" });
+  if (probe.error || probe.status !== 0 || probe.stdout.trim() !== "true") {
+    t.skip("git checkout not available");
+    return;
+  }
+  const paths = ["games/2048/cases/.record-test/a.json", "games/2048/cases/.kept-test/a.json"];
+  const r = spawnSync("git", ["check-ignore", ...paths], { cwd: repoRoot, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.trim().split(/\r?\n/), paths);
 });
 
 function child(cd, body) {

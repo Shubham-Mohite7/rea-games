@@ -200,6 +200,21 @@ test("a record that throws keeps the packed cases", () => {
   });
 });
 
+test("a record that rejects with a string or null prints that value and exits 1", () => {
+  withRoot(demo(`export async function record() { throw "the original did not load"; }\n`), (r) => {
+    const x = r.run("record", "demo");
+    assert.equal(x.status, 1);
+    assert.equal(x.stderr, "the original did not load\n");
+    assert.doesNotMatch(x.stderr, /undefined|TypeError/);
+  });
+  withRoot(demo(`export async function record() { throw null; }\n`), (r) => {
+    const x = r.run("record", "demo");
+    assert.equal(x.status, 1);
+    assert.equal(x.stderr, "null\n");
+    assert.doesNotMatch(x.stderr, /undefined|TypeError/);
+  });
+});
+
 test("a record that fails with a timer left running still exits 1 with its message", () => {
   withRoot(demo(`setInterval(() => {}, 1000);\nexport async function record() { throw new Error("recorder broke"); }\n`), (r) => {
     const x = spawnSync(process.execPath, [path.join(r.dir, "bin", "rea-games.mjs"), "record", "demo"], { encoding: "utf8", env, timeout: 15000 });

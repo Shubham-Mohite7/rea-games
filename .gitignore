@@ -5,3 +5,4 @@ target/
 .godot/
 *.gd.uid
 games/*/cases/.record-*
+games/*/cases/.kept-*
