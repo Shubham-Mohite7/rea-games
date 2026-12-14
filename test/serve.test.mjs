@@ -211,3 +211,31 @@ test("demo scripts reject invalid intervals and step counts before loading Playw
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("demo-cruel-mines rejects an out-of-range or invalid board before starting a browser", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-demo-cruel-"));
+  try {
+    const pw = path.join(dir, "pw");
+    fs.mkdirSync(pw);
+    fs.writeFileSync(path.join(pw, "package.json"), '{"type":"commonjs"}');
+    fs.writeFileSync(path.join(pw, "index.js"), `
+      exports.chromium = { launch: async () => { require("fs").writeFileSync(process.env.FAKE_PW_MARK, ""); throw new Error("a browser was started"); } };
+    `);
+    const mark = path.join(dir, "launched");
+    const env = { ...process.env, PLAYWRIGHT_PATH: pw, FAKE_PW_MARK: mark };
+    delete env.NODE_PATH;
+    for (const [args, expected] of [
+      [["win-8x8"], "demo-cruel-mines: win-8x8 has boards 0 to 0, got 2\n"],
+      [["greedy-guesses", "3"], "demo-cruel-mines: greedy-guesses has boards 0 to 2, got 3\n"],
+      [["greedy-guesses", "abc"], "demo-cruel-mines: greedy-guesses has boards 0 to 2, got abc\n"],
+    ]) {
+      const r = spawnSync(process.execPath, [path.join(root, "scripts", "demo-cruel-mines.mjs"), path.join(dir, "out.gif"), ...args], { cwd: root, env, encoding: "utf8" });
+      assert.equal(r.status, 2, `${args.join(" ")}: ${r.stderr}`);
+      assert.equal(r.stderr, expected);
+      assert.equal(r.stdout, "");
+      assert.equal(fs.existsSync(mark), false, `${args.join(" ")} must not start a browser`);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

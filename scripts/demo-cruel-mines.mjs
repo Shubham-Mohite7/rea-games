@@ -24,11 +24,20 @@ if (!fs.existsSync(file) && !fs.existsSync(file + ".gz")) {
   console.error(`demo-cruel-mines: no case "${name}" in games/cruel-mines/cases (cases: ${cases.join(", ")})`);
   process.exit(2);
 }
-const pw = loadPlaywright();
 const c = JSON.parse((fs.existsSync(file + ".gz") ? zlib.gunzipSync(fs.readFileSync(file + ".gz")) : fs.readFileSync(file)).toString("utf8"));
-const BOARD = Number(process.argv[4] ?? 2);
+const rawBoard = process.argv[4];
+const BOARD = rawBoard === undefined ? 2 : rawBoard.trim() === "" ? NaN : Number(rawBoard);
 // the board: from its "new" input up to the next one
 const news = c.inputs.map((i, n) => (i.action?.type === "new" ? n : -1)).filter((n) => n >= 0);
+if (news.length === 0) {
+  console.error(`demo-cruel-mines: ${name} has no boards`);
+  process.exit(2);
+}
+if (!Number.isInteger(BOARD) || BOARD < 0 || BOARD >= news.length) {
+  console.error(`demo-cruel-mines: ${name} has boards 0 to ${news.length - 1}, got ${rawBoard ?? BOARD}`);
+  process.exit(2);
+}
+const pw = loadPlaywright();
 const first = news[BOARD];
 const last = news[BOARD + 1] ?? c.inputs.length;
 
