@@ -211,3 +211,28 @@ test("demo scripts reject invalid intervals and step counts before loading Playw
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("demo-2048 rejects an invalid moves count before loading Playwright", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rea-demo-2048-"));
+  try {
+    const pw = path.join(dir, "pw");
+    fs.mkdirSync(pw);
+    fs.writeFileSync(path.join(pw, "package.json"), '{"type":"commonjs"}');
+    fs.writeFileSync(path.join(pw, "index.js"), `
+      require("fs").writeFileSync(process.env.FAKE_PW_MARK, "");
+      exports.chromium = { launch: async () => { throw new Error("a browser was started"); } };
+    `);
+    const mark = path.join(dir, "loaded");
+    const env = { ...process.env, PLAYWRIGHT_PATH: pw, FAKE_PW_MARK: mark };
+    delete env.NODE_PATH;
+    for (const value of ["abc", "0", "-1", "1.5"]) {
+      const r = spawnSync(process.execPath, [path.join(root, "scripts", "demo-2048.mjs"), path.join(dir, "out.gif"), value], { cwd: root, env, encoding: "utf8" });
+      assert.equal(r.status, 2, `${value}: ${r.stderr}`);
+      assert.equal(r.stderr, `demo-2048: moves must be a whole number of 1 or more, got "${value}"\n`);
+      assert.equal(r.stdout, "");
+      assert.equal(fs.existsSync(mark), false, "demo-2048 must not load Playwright or launch a browser");
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

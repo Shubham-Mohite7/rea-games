@@ -10,10 +10,14 @@ import { mulberry32 } from "../lib/rng.mjs";
 import { serveDir } from "../lib/serve.mjs";
 import { Game2048 } from "../games/2048/ports/web/game2048.mjs";
 
-const { chromium } = loadPlaywright();
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.resolve(process.argv[2] ?? "docs/assets/2048.gif");
 const MOVES = Number(process.argv[3] ?? 140);
+if (!Number.isInteger(MOVES) || MOVES < 1) {
+  console.error(`demo-2048: moves must be a whole number of 1 or more, got ${JSON.stringify(process.argv[3])}`);
+  process.exit(2);
+}
+const { chromium } = loadPlaywright();
 const SEED = 20481;
 
 // a small look-ahead bot, so the demo shows a real game
